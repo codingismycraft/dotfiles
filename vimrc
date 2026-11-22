@@ -235,8 +235,19 @@ set belloff=all
 
 let g:NERDTreeShowLineNumbers=1
 set t_Co=256
-set background=light
 
+" Make background white
+let g:PaperColor_Theme_Options = {
+  \   'theme': {
+  \     'default.light': {
+  \       'override': {
+  \         'color00': ['#ffffff', '231']
+  \       }
+  \     }
+  \   }
+  \ }
+
+set background=light
 colorscheme PaperColor
 set nocursorline
 
@@ -572,7 +583,7 @@ set diffopt+=vertical
 
 
 " Clipbooard settings.
-set clipboard=unnamedplus
+set clipboard=unnamed,unnamedplus
 set incsearch
 
 " Toggle between a source file and its corresponding test file.
@@ -634,3 +645,23 @@ nnoremap <C-Up>    <C-w>k
 nnoremap <C-Down>  <C-w>j
 nnoremap <C-Left>  <C-w>h
 nnoremap <C-Right> <C-w>l
+
+
+"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+" Make PaperColor background white
+" set termguicolors
+" set background=light
+"
+" let g:PaperColor_Theme_Options = {
+"   \   'theme': {
+"   \     'default.light': {
+"   \       'override' : {
+"   \         'color00' : ['#ffffff', '231']
+"   \       }
+"   \     }
+"   \   }
+"   \ }
+"
+" colorscheme PaperColor
+" """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+
