@@ -25,64 +25,6 @@
 
 """""""""""""""""""""""""""""" Global Functions """"""""""""""""""""""""""""""""""""""
 
-" Clears the contents of all Vim registers.
-function! ClearRegisters()
-    let regs=split('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-"', '\zs')
-    for r in regs
-      call setreg(r, [])
-    endfor
-endfunction
-
-"Open the current file's GitHub repo in Firefox.
-function! OpenInGitHub()
-    " Opens the current file in github if it is under version control.
-    let l:current_file = expand('%:p')
-    let l:command = 'remote_git_urls.py ' . shellescape(l:current_file)
-    " Execute the command and capture its output
-    let l:output = system(l:command)
-    " If there were any execution issues, handle them
-    if v:shell_error
-        echoerr "Error running command: " . l:command
-        return
-    endif
-    execute ":!firefox ". trim(l:output)
-endfunction
-
-
-function! JoinParagraphs()
-  let lnum = 1
-  let last = line('$')
-  while lnum <= last
-    " Skip blank lines
-    if getline(lnum) =~ '^\s*$'
-      let lnum += 1
-      continue
-    endif
-    " While the next line exists and is not blank, join it
-    while lnum < line('$') && getline(lnum+1) !~ '^\s*$'
-      execute lnum . 'join'
-      let last = line('$') " Buffer shrinks as we join
-    endwhile
-    let lnum += 1
-  endwhile
-endfunction
-
-
-" Find the project root directory by looking for .git or tags file.
-function! FindProjectRoot()
-  let l:dir = expand('%:p:h')
-  while !isdirectory(l:dir . '/.git') && !filereadable(l:dir . '/tags')
-    let l:parent = fnamemodify(l:dir, ':h')
-    if l:parent == l:dir
-      return getcwd()
-    endif
-    let l:dir = l:parent
-  endwhile
-  return l:dir
-endfunction
-
-" Update the tags file in the project root directory.
-" autocmd BufWritePost * silent! execute '!ctags --update -f ' . FindProjectRoot() . '/tags %' | redraw!
 
 """"""""""""""""""""""  vim settings """""""""""""""""""""""""""""""""""""""""""
 set nocompatible
@@ -111,9 +53,6 @@ if !has('nvim')
     end
 end
 
-
-" Replace inner word with system clipboard and make it repeatable
-nnoremap <leader>r "_ciw<C-r>+<Esc>
 
 " Uncomment the following for Working directory to always be the same as the
 " file you are editing.
@@ -149,7 +88,6 @@ set guioptions-=m  "menu bar
 set guioptions-=T  "toolbar
 set guioptions-=r  "scrollbar
 set guioptions-=L  "remove left-hand scroll bar
-set guioptions-=T
 
 " Sets the autoindent so when pressing enter the cursor is indended.
 set autoindent
@@ -215,8 +153,6 @@ if $SSH_CONNECTION == ""
     " Open the active document as pdf.
     nnoremap <F9> :!pandoc -V colorlinks=true -V linkcolor=blue -V urlcolor=blue -V toccolor=gray % -o junk.pdf -f markdown+implicit_figures  && evince junk.pdf<CR><CR>
 
-    " If exists open the file under github.
-    nnoremap <F7> :call OpenInGitHub()<CR><CR>
 endif
 
 
@@ -226,22 +162,17 @@ set completeopt-=preview
 " leader prefixed keybindings.
 let mapleader=" "
 
-nnoremap <C-s> :w<CR>
-
-" Insert mode: save file with Ctrl+S (returns to normal mode, saves, then back
-" to insert)
-inoremap <C-s> <Esc>:w<CR>a
-
 " Change the relative number.
 noremap <leader>a :set rnu!<CR>
-
-
 
 " Start the debugger.
 nnoremap <leader>d :Termdebug<CR>
 
 nnoremap <F1> :bn<CR>
 nnoremap <F2> :bp<CR>
+
+" Open / Close Nerd tree
+nnoremap <F3> :NERDTreeToggle<CR>
 
 
 " The following two mappings are useful when we have yanked a text and then
@@ -251,14 +182,12 @@ nnoremap <F2> :bp<CR>
 nnoremap <leader>p "0p
 vnoremap <leader>p "0p
 
-" nnoremap <leader><Space> :bnext<CR>
 
 " Use leader q to replace existing word with last yanked text.
 nnoremap <leader>q  viw"0p
 
 " map the <leader> tab to open fzf buffers.
 nnoremap <leader><Tab> :Buffers<CR>
-
 
 
 " Replace visually selected text with yanked text(in reg 0).
@@ -271,7 +200,8 @@ set number
 
 """"""""""""""""""""""""""""""""""""""""""""""""""""
 " When set to 0 the cursor won't jump automatically
-" see here https://stackoverflow.com/questions/35390415/cursor-jump-in-vim-after-save
+" see here:
+" https://stackoverflow.com/questions/35390415/cursor-jump-in-vim-after-save
 " When the autocmd is executed to remove trailing spaces before saving
 " use the following to keep the cursor from jumping to the last change
 " and loose the current location..
@@ -288,7 +218,7 @@ autocmd! BufWritePre * :call <SID>StripTrailingWhitespaces()
 let g:syntastic_auto_jump = 0
 """""""""""""""""""""""""""""""""""""""""""""""""
 
-ab __main if __name__ == '__main__':
+inoreabbrev __main if __name__ == '__main__':
 
 " Fixing slow Esc key
 " https://vi.stackexchange.com/questions/16148/slow-vim-escape-from-insert-mode
@@ -296,6 +226,7 @@ ab __main if __name__ == '__main__':
 if !has('nvim')
     set noesckeys
 endif
+
 set ttimeoutlen=50
 
 " Disable the bell.
@@ -303,19 +234,23 @@ set belloff=all
 
 let g:NERDTreeShowLineNumbers=1
 set t_Co=256
-set background=light
-" colorscheme zenburn
-" colorscheme elflord
-" colorscheme desert
 
+" Make background white
+let g:PaperColor_Theme_Options = {
+  \   'theme': {
+  \     'default.light': {
+  \       'override': {
+  \         'color00': ['#ffffff', '231']
+  \       }
+  \     }
+  \   }
+  \ }
+
+set background=light
 colorscheme PaperColor
-" highlight Normal ctermbg=white
 set nocursorline
 
 let g:python_interpreter = "python3"
-
-command! -nargs=1 Ggrep cexpr system('git grep -n <args>') | copen
-
 
 let g:initial_cwd = getcwd()
 
@@ -326,76 +261,12 @@ let g:initial_cwd = getcwd()
 " directory where you first opened Vim.
 nnoremap <C-p> :<C-u>execute 'FZF ' . g:initial_cwd<CR>
 
-" Commenting out since it can cause issues with the cursor jumping to the end
-" of the file after save.
-
-" Function to format a Python file with isort and black
-" function! FormatPython()
-"     let l:filename = expand('%:p')
-"     " Run isort and black silently and suppress all output
-"     silent! execute ':!isort ' . shellescape(l:filename) . ' > /dev/null 2>&1'
-"     silent! execute ':!black ' . shellescape(l:filename) . ' > /dev/null 2>&1'
-"     " Reload the file
-"     edit!
-" endfunction
-
-" Create an autocommand group to avoid duplicate autocommands
-" augroup format_on_save
-"     autocmd!
-"     " When saving a Python file, run the formatter
-"     autocmd BufWritePost *.py call FormatPython()
-" augroup END
 
 
-nnoremap <leader>l :call ToggleBackground()<CR>
-
-" Favorite color schemes:
-let g:my_colorschemes = [
-            \ "PaperColor",
-            \ "blue",
-            \ "darkblue",
-            \ "default",
-            \ "desert",
-            \ "elflord",
-            \ "evening",
-            \ "habamax",
-            \ "industry",
-            \ "koehler",
-            \ "morning",
-            \ "murphy",
-            \ "pablo",
-            \ "peachpuff",
-            \ "retrobox",
-            \ "slate",
-            \ "sorbet",
-            \ "torte",
-            \ "wildcharm",
-            \ "zenburn"
-           \]
-
-
-let g:colors_idx = 0
-
-function! ToggleBackground()
-    " Move to the next index, wrap around to 0 if at the end
-    let g:colors_idx = (g:colors_idx + 1) % len(g:my_colorschemes)
-
-    " Get the name from the list
-    let l:theme = g:my_colorschemes[g:colors_idx]
-
-    " Apply the colorscheme
-    execute 'colorscheme ' . l:theme
-
-    " Print a message so you know which one is active
-    redraw
-    echo "Colorscheme: " . l:theme
-
-    " if &background ==# 'dark'
-    "     set background=light
-    " else
-    "     set background=dark
-    " endif
-endfunction
+nnoremap <leader>l <C-w>l
+nnoremap <leader>h <C-w>h
+nnoremap <leader>j <C-w>j
+nnoremap <leader>k <C-w>k
 
 " Enable termdebug plugin for debugging.
 packadd! termdebug
@@ -406,9 +277,6 @@ let &grepprg = "git --no-pager grep --no-color -n $*"
 " When grep is completed open automatically the quickfix window.
 autocmd QuickFixCmdPost grep copen
 
-"Use `<leader>` + `lk` to move up-down the quickfix list.
-nnoremap <leader>n :cn<CR>
-nnoremap <leader>k :cp<CR>
 
 " Force the quickfix window to occupy the full width at the bottom
 autocmd FileType qf wincmd J
@@ -420,26 +288,11 @@ endfunction
 
 nnoremap mg :call MyGrep()<CR>
 
-" -------------------------------------------------------------------------------
-" The following are needed for autocomplete using YouCompleteMe. and
-" omnicompletion.
-"
-" For python code map Ctrl + ] to go to definition using youcompleteme.
-" autocmd FileType python nnoremap <C-]> <Esc>:YcmCompleter GoToDefinition<CR>
-" let g:ycm_global_ycm_extra_conf='~/.vim/bundle/YouCompleteMe/.ycm_extra_conf.py'
-" let g:ycm_confirm_extra_conf=0
-" let g:ycm_python_binary_path='/usr/bin/python3'
-" let g:ycm_collect_identifiers_from_tags_files = 1
-" let g:ycm_show_diagnostics_ui = 0
-" let g:ycm_auto_trigger = 0
 
 " Under your project's root directory create the tags as follows:
 " ctags --languages=Python,C,C++ -R -f tagsall . /usr/include /usr/local/include
 set tags=./tags;/
 
-" The following will allow YouCompleteMe to not freeze when requesting
-" autocomplete with many matching candidates.
-" let g:ycm_max_num_candidates = 20
 
 " Don't automatically trigger the autocomplete.
 filetype plugin indent on
@@ -474,71 +327,9 @@ inoremap <C-b> <C-o>b
 " Disable the auto insertion of comment leader when pressing Enter.
 autocmd FileType * set formatoptions-=ro
 
-set foldmethod=indent
-
-" ======================= Save/Load Session per project =======================
-
-" Vimscript function to save/load session in ~/vim-sessions
-function! s:GetSessionDir() abort
-    return expand('~/vim-sessions')
-endfunction
-
-function! s:EnsureSessionDir() abort
-    if !isdirectory(s:GetSessionDir())
-        call mkdir(s:GetSessionDir(), 'p')
-    endif
-endfunction
-
-function! s:GetProjectRoot() abort
-    " Try to find git root
-    let l:git_cmd = 'git rev-parse --show-toplevel'
-    let l:root = system(l:git_cmd)
-    if v:shell_error == 0
-        return substitute(l:root, '\n\+$', '', '') " Remove trailing newline
-    else
-        return getcwd()
-    endif
-endfunction
-
-function! s:GetSessionFile() abort
-    let l:root = fnamemodify(s:GetProjectRoot(), ':t')
-    let l:session_dir = s:GetSessionDir()
-    return l:session_dir . '/' . l:root . '.vim'
-endfunction
-
-" Save session
-function! SaveProjectSession() abort
-    call s:EnsureSessionDir()
-    execute 'mksession! ' . fnameescape(s:GetSessionFile())
-    echo 'Session saved to ' . s:GetSessionFile()
-endfunction
-
-" Load session
-function! LoadProjectSession() abort
-    call s:EnsureSessionDir()
-    let l:session_file = s:GetSessionFile()
-    if filereadable(l:session_file)
-        execute 'source ' . fnameescape(l:session_file)
-        echo 'Session loaded from ' . l:session_file
-    else
-        echohl ErrorMsg | echo 'No session file found for this project.' | echohl None
-    endif
-endfunction
-
-" Optional: Add handy commands
-command! SaveProjectSession call SaveProjectSession()
-command! LoadProjectSession call LoadProjectSession()
-
-" =================  End Save/Load Session per project " =====================
-
-autocmd VimLeave * call writefile([getreg('a')], '/tmp/vim_clip')
-autocmd VimLeave * call system('xclip -selection clipboard -i /tmp/vim_clip')
 
 set colorcolumn=81
 autocmd BufWinEnter * setlocal colorcolumn=81
-
-set autoread
-autocmd FocusGained,BufEnter,CursorHold,CursorHoldI,WinEnter * checktime
 
 " Skip for vimgrep.
 set wildignore+=*/myenv/*,*/build/*,*.tmp
@@ -565,9 +356,6 @@ endfunction
 
 autocmd BufRead,BufNewFile * call AddProjectToPath()
 
-
-
-
 python3 << EOF
 """Defines the run_selection function."""
 
@@ -575,7 +363,7 @@ import vim
 import os
 import re
 
-def run_selection_old():
+def run_selection_without_quick_fix():
     """Runs the current selection in the current buffer."""
 
     # Save the current buffer before running
@@ -629,7 +417,7 @@ import os
 import re
 
 def run_selection():
-    """Configures the workspace and build configurations for the current buffer."""
+    """Runs the selection and sends output to quickfix."""
 
     # Save the current buffer before running
     vim.command('update')
@@ -681,9 +469,6 @@ EOF
 " Map to <leader>r
 
 nnoremap <leader>r :python3 run_selection()<CR>:silent make<CR>:copen<CR>:cbottom<CR>:redraw!<CR>
-
-" Map leader c to close the quickfix window.
-nnoremap <leader>c :cclose<CR>
 
 
 """""""""""" Adds the reformat functionality """""""""""""""""
@@ -743,9 +528,11 @@ endfunction
 nnoremap <silent> <leader>s :call ScratchPad()<CR>
 
 """"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-
+" By default start having search highlight on.
+set hlsearch
 " Highlight search terms <leader> h
-nnoremap <silent> <leader>h :set hlsearch!<CR>
+" nnoremap <silent> <leader>h :set hlsearch!<CR>
+nnoremap <silent> <leader><space> :set hlsearch!<CR>
 
 " In fugive, open diff in vertical split
 set diffopt+=vertical
@@ -797,7 +584,6 @@ nnoremap <leader>v <C-w>v
 " Split window horizontally
 nnoremap <leader>w <C-w>s
 
-
 " Close the current window
 nnoremap <leader>c :q<CR>
 
@@ -808,9 +594,70 @@ nnoremap <leader>c :q<CR>
 highlight markdownItalicDelimiter ctermfg=NONE ctermbg=NONE guifg=NONE guibg=NONE
 highlight markdownError ctermfg=NONE ctermbg=NONE guifg=NONE guibg=NONE
 
+""""""""""""""""   Create python module and its testing """""""""""""""""""""
+function! CreatePyAndTest()
+  let l:raw_name = input('Module filename: ')
+  if empty(l:raw_name)
+    echo "\nCancelled: no filename entered."
+    return
+  endif
 
-" Open / Close Nerd tree
-nnoremap <C-n> :NERDTreeToggle<CR>
+  let l:cur_dir = expand('%:p:h')
+  if empty(l:cur_dir)
+    let l:cur_dir = getcwd()
+  endif
+
+  " Strip trailing .py if the user included it
+  let l:base = fnamemodify(l:raw_name, ':r')
+  let l:mod_name = fnamemodify(l:base, ':t')
+  let l:py_file = l:cur_dir . '/' . l:base . '.py'
+  let l:test_dir = l:cur_dir . '/tests'
+  let l:test_file = l:test_dir . '/test_' . l:mod_name . '.py'
+
+  " Abort if the module or test file already exists
+  if filereadable(l:py_file)
+    echohl ErrorMsg
+    echo "\nError: module already exists: " . l:py_file
+    echohl None
+    return
+  endif
+
+  let l:module_lines = [
+          \ '"""' . l:mod_name . '"""',
+          \ '',
+          \ ]
+   call writefile(l:module_lines, l:py_file)
+
+  if filereadable(l:test_file)
+    echohl ErrorMsg
+    echo "\nError: test file already exists: " . l:test_file
+    echohl None
+    return
+  endif
+
+  " Ask before creating tests/ directory and test file
+  if confirm('Create test file tests/test_' . l:mod_name . '.py?', "&Yes\n&No", 1) == 1
+    if !isdirectory(l:test_dir)
+      call mkdir(l:test_dir, 'p')
+    endif
+
+    let l:lines = [
+          \ '"""Tests the ' . l:mod_name . ' module."""',
+          \ '',
+          \ 'import pytest',
+          \ 'import ' . l:mod_name,
+          \ '',
+          \ 'def test_placeholder():',
+          \ '    assert True'
+          \ ]
+    call writefile(l:lines, l:test_file)
+  endif
+
+  " Open the new Python module in the current buffer
+  execute 'edit ' . fnameescape(l:py_file)
+endfunction
+
+command! NewPy call CreatePyAndTest()
 
 
 " Window navigation using Shift + hjkl
@@ -819,3 +666,21 @@ nnoremap <C-Up>    <C-w>k
 nnoremap <C-Down>  <C-w>j
 nnoremap <C-Left>  <C-w>h
 nnoremap <C-Right> <C-w>l
+
+
+autocmd FileType c iabbrev <buffer> cmain #include <stdio.h><CR><CR>int main(int argc, char* args[]) {<CR>printf("hello world.\n");<CR>return 0;<CR>}<Up><Up><End>
+
+
+set omnifunc=syntaxcomplete#Complete
+
+
+function! ShowMyMenu()
+  " Start column (1-indexed) and list of items to show
+  call complete(col('.'), ['option_one', 'option_two', 'option_three'])
+  return ''
+endfunction
+
+" Trigger the menu in Insert mode with <C-l>
+inoremap <C-l> <C-r>=ShowMyMenu()<CR>
+
+
