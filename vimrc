@@ -218,8 +218,7 @@ autocmd! BufWritePre * :call <SID>StripTrailingWhitespaces()
 let g:syntastic_auto_jump = 0
 """""""""""""""""""""""""""""""""""""""""""""""""
 
-
-inoreab __main if __name__ == '__main__':
+inoreabbrev __main if __name__ == '__main__':
 
 " Fixing slow Esc key
 " https://vi.stackexchange.com/questions/16148/slow-vim-escape-from-insert-mode
@@ -263,55 +262,11 @@ let g:initial_cwd = getcwd()
 nnoremap <C-p> :<C-u>execute 'FZF ' . g:initial_cwd<CR>
 
 
-nnoremap <leader>l :call ToggleBackground()<CR>
 
-" Favorite color schemes:
-let g:my_colorschemes = [
-            \ "PaperColor",
-            \ "blue",
-            \ "darkblue",
-            \ "default",
-            \ "desert",
-            \ "elflord",
-            \ "evening",
-            \ "habamax",
-            \ "industry",
-            \ "koehler",
-            \ "morning",
-            \ "murphy",
-            \ "pablo",
-            \ "peachpuff",
-            \ "retrobox",
-            \ "slate",
-            \ "sorbet",
-            \ "torte",
-            \ "wildcharm",
-            \ "zenburn"
-           \]
-
-
-let g:colors_idx = 0
-
-function! ToggleBackground()
-    " Move to the next index, wrap around to 0 if at the end
-    let g:colors_idx = (g:colors_idx + 1) % len(g:my_colorschemes)
-
-    " Get the name from the list
-    let l:theme = g:my_colorschemes[g:colors_idx]
-
-    " Apply the colorscheme
-    execute 'colorscheme ' . l:theme
-
-    " Print a message so you know which one is active
-    redraw
-    echo "Colorscheme: " . l:theme
-
-    " if &background ==# 'dark'
-    "     set background=light
-    " else
-    "     set background=dark
-    " endif
-endfunction
+nnoremap <leader>l <C-w>l
+nnoremap <leader>h <C-w>h
+nnoremap <leader>j <C-w>j
+nnoremap <leader>k <C-w>k
 
 " Enable termdebug plugin for debugging.
 packadd! termdebug
@@ -576,7 +531,8 @@ nnoremap <silent> <leader>s :call ScratchPad()<CR>
 " By default start having search highlight on.
 set hlsearch
 " Highlight search terms <leader> h
-nnoremap <silent> <leader>h :set hlsearch!<CR>
+" nnoremap <silent> <leader>h :set hlsearch!<CR>
+nnoremap <silent> <leader><space> :set hlsearch!<CR>
 
 " In fugive, open diff in vertical split
 set diffopt+=vertical
@@ -638,6 +594,71 @@ nnoremap <leader>c :q<CR>
 highlight markdownItalicDelimiter ctermfg=NONE ctermbg=NONE guifg=NONE guibg=NONE
 highlight markdownError ctermfg=NONE ctermbg=NONE guifg=NONE guibg=NONE
 
+""""""""""""""""   Create python module and its testing """""""""""""""""""""
+function! CreatePyAndTest()
+  let l:raw_name = input('Module filename: ')
+  if empty(l:raw_name)
+    echo "\nCancelled: no filename entered."
+    return
+  endif
+
+  let l:cur_dir = expand('%:p:h')
+  if empty(l:cur_dir)
+    let l:cur_dir = getcwd()
+  endif
+
+  " Strip trailing .py if the user included it
+  let l:base = fnamemodify(l:raw_name, ':r')
+  let l:mod_name = fnamemodify(l:base, ':t')
+  let l:py_file = l:cur_dir . '/' . l:base . '.py'
+  let l:test_dir = l:cur_dir . '/tests'
+  let l:test_file = l:test_dir . '/test_' . l:mod_name . '.py'
+
+  " Abort if the module or test file already exists
+  if filereadable(l:py_file)
+    echohl ErrorMsg
+    echo "\nError: module already exists: " . l:py_file
+    echohl None
+    return
+  endif
+
+  let l:module_lines = [
+          \ '"""' . l:mod_name . '"""',
+          \ '',
+          \ ]
+   call writefile(l:module_lines, l:py_file)
+
+  if filereadable(l:test_file)
+    echohl ErrorMsg
+    echo "\nError: test file already exists: " . l:test_file
+    echohl None
+    return
+  endif
+
+  " Ask before creating tests/ directory and test file
+  if confirm('Create test file tests/test_' . l:mod_name . '.py?', "&Yes\n&No", 1) == 1
+    if !isdirectory(l:test_dir)
+      call mkdir(l:test_dir, 'p')
+    endif
+
+    let l:lines = [
+          \ '"""Tests the ' . l:mod_name . ' module."""',
+          \ '',
+          \ 'import pytest',
+          \ 'import ' . l:mod_name,
+          \ '',
+          \ 'def test_placeholder():',
+          \ '    assert True'
+          \ ]
+    call writefile(l:lines, l:test_file)
+  endif
+
+  " Open the new Python module in the current buffer
+  execute 'edit ' . fnameescape(l:py_file)
+endfunction
+
+command! NewPy call CreatePyAndTest()
+
 
 " Window navigation using Shift + hjkl
 
@@ -647,21 +668,19 @@ nnoremap <C-Left>  <C-w>h
 nnoremap <C-Right> <C-w>l
 
 
-"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
-" Make PaperColor background white
-" set termguicolors
-" set background=light
-"
-" let g:PaperColor_Theme_Options = {
-"   \   'theme': {
-"   \     'default.light': {
-"   \       'override' : {
-"   \         'color00' : ['#ffffff', '231']
-"   \       }
-"   \     }
-"   \   }
-"   \ }
-"
-" colorscheme PaperColor
-" """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+autocmd FileType c iabbrev <buffer> cmain #include <stdio.h><CR><CR>int main(int argc, char* args[]) {<CR>printf("hello world.\n");<CR>return 0;<CR>}<Up><Up><End>
+
+
+set omnifunc=syntaxcomplete#Complete
+
+
+function! ShowMyMenu()
+  " Start column (1-indexed) and list of items to show
+  call complete(col('.'), ['option_one', 'option_two', 'option_three'])
+  return ''
+endfunction
+
+" Trigger the menu in Insert mode with <C-l>
+inoremap <C-l> <C-r>=ShowMyMenu()<CR>
+
 
